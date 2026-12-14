@@ -2,7 +2,12 @@ import java.io.FileWriter;
 import java.io.BufferedWriter;
 import java.util.ArrayList;
 import java.util.HashMap;
-
+// TODO:
+// notes
+// maybe add a shuffler detector
+// finish transposition tables
+// make quiscence less nested
+// not in that exact order though
 public class ChessAI { 
 
 private GameState gameState;
@@ -198,12 +203,12 @@ try (BufferedWriter bw = new BufferedWriter(new FileWriter("Logs.txt", true))) {
         int bestScore = (color == PieceColor.WHITE) ? Integer.MIN_VALUE : Integer.MAX_VALUE;
         int alpha = Integer.MIN_VALUE;
         int beta = Integer.MAX_VALUE;
- boolean isWhite = color == PieceColor.WHITE;
+        boolean isWhite = color == PieceColor.WHITE;
         for (Node child : root.children) {
             int score = minimax(child, currentDepth - 1, !isWhite, alpha, beta);
             if (timeOut) break;
             child.score = score;
-System.out.println("depth:" + currentDepth + " score:" + score + " WHITE: " +isWhite);
+            System.out.println("depth:" + currentDepth + " score:" + score + " WHITE: " +isWhite);
             if (color == PieceColor.WHITE && child.score > bestScore) {
                bestScore = child.score;
                 bestNodeForDepth = child;
@@ -213,7 +218,7 @@ System.out.println("depth:" + currentDepth + " score:" + score + " WHITE: " +isW
                 bestNodeForDepth = child;
                 beta = Math.min(beta, score);
             }
- if (beta <= alpha) break; // prune remaining siblings (we know this is better than the others no point in evaluating the other nodes
+         if (beta <= alpha) break; // root pruning
         }
         
         if (!timeOut && bestNodeForDepth != null) {
@@ -393,7 +398,7 @@ public int quiescence(int alpha, int beta, GameState state, int depth, boolean m
         return 0;
     }
     boolean isKingInCheck = GameState.isKingInCheck(state.board, state.turnColor);
-    
+    // TODO: maybe change this and return just a draw score like stockfish
     if(ply >= MAX_QUISCENCE_PLY)  
     {
         if(!isKingInCheck)
@@ -424,6 +429,7 @@ public int quiescence(int alpha, int beta, GameState state, int depth, boolean m
     int bestValue = isKingInCheck
     ? (maxPlayer ? Integer.MIN_VALUE : Integer.MAX_VALUE)
     : standPat;
+    // TODO: fix nesting
     if (maxPlayer) {
 
         if(!isKingInCheck)
@@ -445,9 +451,9 @@ public int quiescence(int alpha, int beta, GameState state, int depth, boolean m
                         for(int c = 0; c < 8; c++)
                         {
                             GameState copy = new GameState(state);
-                            if(!copy.isValidMove(r, c, target)) continue;
 
-                            copy.makeMove(r, c, target);
+                            if(!copy.isValidMove(r, c, copy.board[target.y][target.x])) continue;
+                            copy.makeMove(r, c, copy.board[target.y][target.x]);
                             int score = quiescence(alpha, beta, copy, depth - 1, false, ply + 1);
                             if (timeOut) return 0;
                             if (score > bestValue) bestValue = score;
@@ -494,8 +500,8 @@ public int quiescence(int alpha, int beta, GameState state, int depth, boolean m
                         for(int c = 0; c < 8; c++)
                         {
                             GameState copy = new GameState(state);
-                            if(!copy.isValidMove(r, c, target)) continue;
-                            copy.makeMove(r, c, target);
+                            if(!copy.isValidMove(r, c, copy.board[target.y][target.x])) continue;
+                            copy.makeMove(r, c, copy.board[target.y][target.x]);
                             int score = quiescence(alpha, beta, copy, depth - 1, true, ply + 1);
                             if (timeOut) return 0;
                             if (score < bestValue) bestValue = score;
@@ -510,14 +516,6 @@ public int quiescence(int alpha, int beta, GameState state, int depth, boolean m
                 ArrayList<Piece> attackers = state.getAgressors(target);
                 for (Piece attacker : attackers) {
                     GameState copy = new GameState(state);
-                    // diagnostic
-Piece attackerCopy = copy.board[attacker.y][attacker.x];
-if (attackerCopy == null) {
-    System.out.println("NULL CLONE");
-    System.out.println("Attacker: " + attacker.getClass().getSimpleName());
-    System.out.println("Coordinates: " + attacker.x + ", " + attacker.y);
-    continue;
-}
                     if(!(copy.isValidMove(row, col, copy.board[attacker.y][attacker.x]))) continue;
                     copy.makeMove(row, col, copy.board[attacker.y][attacker.x]);
 
@@ -538,29 +536,31 @@ if (attackerCopy == null) {
 private void intializeZobrist()
 {
     hash = 0;
+    // intialize all the random nums
     psq = new long[PIECE_NB][SQ_NB];
     for(int i = 0; i < PIECE_NB; i++)
     {
         for(int j = 0; j < SQ_NB; j++)
         {
             psq[i][j] = prng.getRandomNumber();
-            hash ^= psq[i][j];
         }
     }
     enpassant = new long[FILE_NB];
     for(int i = 0; i < FILE_NB; i++)
     {
         enpassant[i] = prng.getRandomNumber();
-        hash ^= enpassant[i];
     }
     castling = new long[CASTLING_RIGHT_NB];
     for(int i = 0; i < CASTLING_RIGHT_NB; i++)
     {
         castling[i] = prng.getRandomNumber();
-        hash ^= castling[i];
     }
     turn = prng.getRandomNumber();
-    
+    // hash for current pos 
+}
+private void hashForCurrentPos()
+{
+
 }
 }
 
